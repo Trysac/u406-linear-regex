@@ -1,5 +1,6 @@
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
+import { compile, replace } from "../../src/api/index.js";
 import {
   type ConformancePair,
   DEFAULT_MAX_CONFORMANCE_INPUT_LENGTH,
@@ -13,12 +14,10 @@ import {
   SeededRng,
 } from "../../src/conformance/index.js";
 import {
-  compile,
   LimitExceededError,
   RegexSyntaxError,
-  replace,
   UnsupportedFeatureError,
-} from "../../src/index.js";
+} from "../../src/parser/index.js";
 
 const jsRegExpOracle: OracleRunner = (pattern, flags, input) => {
   const re = new RegExp(pattern, `${flags}u`);
