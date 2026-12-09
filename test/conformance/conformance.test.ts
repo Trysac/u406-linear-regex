@@ -1,23 +1,23 @@
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import {
+  type ConformancePair,
   DEFAULT_MAX_CONFORMANCE_INPUT_LENGTH,
   DEFAULT_MAX_CONFORMANCE_PAIRS,
-  SeededRng,
   formatConformanceSummary,
   generateConformanceCorpus,
   matchesAgree,
   normalizeLinearMatch,
-  runDifferentialConformance,
-  type ConformancePair,
   type OracleRunner,
+  runDifferentialConformance,
+  SeededRng,
 } from "../../src/conformance/index.js";
 import {
+  compile,
   LimitExceededError,
   RegexSyntaxError,
-  UnsupportedFeatureError,
-  compile,
   replace,
+  UnsupportedFeatureError,
 } from "../../src/index.js";
 
 const jsRegExpOracle: OracleRunner = (pattern, flags, input) => {
@@ -67,9 +67,9 @@ describe("generateConformanceCorpus", () => {
 
   it("enforces count, maxPatternDepth, and maxInputLength limits", () => {
     expect(() => generateConformanceCorpus({ count: -1 })).toThrow(LimitExceededError);
-    expect(() =>
-      generateConformanceCorpus({ count: DEFAULT_MAX_CONFORMANCE_PAIRS + 1 }),
-    ).toThrow(LimitExceededError);
+    expect(() => generateConformanceCorpus({ count: DEFAULT_MAX_CONFORMANCE_PAIRS + 1 })).toThrow(
+      LimitExceededError,
+    );
     expect(() => generateConformanceCorpus({ count: 5, maxPatternDepth: 0 })).toThrow(
       LimitExceededError,
     );
@@ -150,9 +150,7 @@ describe("runDifferentialConformance", () => {
       flags: "",
       input: "a".repeat(DEFAULT_MAX_CONFORMANCE_INPUT_LENGTH + 1),
     };
-    expect(() => runDifferentialConformance([badPair], jsRegExpOracle)).toThrow(
-      LimitExceededError,
-    );
+    expect(() => runDifferentialConformance([badPair], jsRegExpOracle)).toThrow(LimitExceededError);
 
     const fakeLargeArray = {
       length: DEFAULT_MAX_CONFORMANCE_PAIRS + 1,

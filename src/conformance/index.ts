@@ -1,6 +1,6 @@
+import type { CompileOptions, RegexMatch } from "../../interfaces/types.js";
 import { compile } from "../api/index.js";
 import { LimitExceededError } from "../parser/index.js";
-import type { CompileOptions, RegexMatch } from "../../interfaces/types.js";
 
 /**
  * Default maximum number of generated conformance pairs per run.
@@ -45,11 +45,7 @@ export interface OracleMatchResult {
 /**
  * Oracle adapter function that runs a pattern, flags, and input string.
  */
-export type OracleRunner = (
-  pattern: string,
-  flags: string,
-  input: string,
-) => OracleMatchResult;
+export type OracleRunner = (pattern: string, flags: string, input: string) => OracleMatchResult;
 
 /**
  * Record of a single discrepancy between LinearRegex and the oracle.
@@ -114,16 +110,7 @@ export class SeededRng {
 }
 
 const ALPHABET = ["a", "b", "c", "d", "0", "1", "2", "_", " "] as const;
-const CHAR_CLASSES = [
-  "[a-c]",
-  "[0-2]",
-  "[^a]",
-  "[^0-2]",
-  "\\d",
-  "\\w",
-  "\\s",
-  ".",
-] as const;
+const CHAR_CLASSES = ["[a-c]", "[0-2]", "[^a]", "[^0-2]", "\\d", "\\w", "\\s", "."] as const;
 const QUANTIFIERS = ["", "*", "+", "?", "{1,2}", "{0,3}"] as const;
 
 interface GeneratedRegex {
@@ -219,10 +206,7 @@ function buildRandomInput(rng: SeededRng, sampleMatch: string, maxInputLength: n
   for (let i = 0; i < suffixLen; i++) {
     suffix += rng.pick(ALPHABET);
   }
-  const raw =
-    rng.nextInt(0, 2) === 0
-      ? `${prefix}${ suffix }`
-      : `${prefix}${sampleMatch}${suffix}`;
+  const raw = rng.nextInt(0, 2) === 0 ? `${prefix}${suffix}` : `${prefix}${sampleMatch}${suffix}`;
   return raw.slice(0, maxInputLength);
 }
 
