@@ -9,6 +9,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Added
 
+- Added deterministic conformance corpus generator, differential conformance runner against `re2-wasm` (50,000 seeded pairs), `fast-check` property tests, and project documentation.
 - Add LinearRegex public facade with compile, replace, matchAll, test, exec, and ECMAScript substitution templating.
 - Add dual execution engines featuring Lazy DFA with LRU cache and Pike VM for linear-time regex matching and submatch extraction.
 - Add Thompson NFA builder with UTF-16 code point decoding, character range intervals, anchors, and capture slots.

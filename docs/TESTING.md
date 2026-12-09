@@ -1,37 +1,11 @@
-# Testing
+# Testing Strategy
 
-## Tools
+## Test Tiers
 
-- [Vitest](https://vitest.dev/) runs the suites in `test/`.
-- Coverage is collected with V8 (`@vitest/coverage-v8`) over `src/`.
-
-## Commands
-
-```sh
-npm test            # vitest run --coverage
-npx vitest          # watch mode while developing
-npm run check       # every gate, including tests
-```
-
-## Rules
-
-- Coverage must stay at or above 85 % for lines, branches, functions and statements (`vitest.config.ts`).
-  Lowering the thresholds is not allowed.
-- Test through the public entry point (`src/index.ts`) and assert observable behavior: return values,
-  thrown errors and their messages.
-- Each bug fix adds a test that fails without the fix.
-- Tests are deterministic: no network, no real clock or randomness without injection, no shared state between
-  tests. Temporary files go to the OS temp directory and are removed by the test.
-
-## Tiers
-
-- Local tier (every gate run, coverage measured here): unit and property tests, plus conformance on small
-  fixtures kept in the repository.
-- CI tier: conformance that needs an external tool or a download. Name them `test/<name>.conformance.test.ts`; `vitest.config.ts` excludes them locally
-  (unless `FABRICA_CI=1`). The CI `conformance` job sets `FABRICA_CI=1` and runs the full suite. Tools are installed
-  by the optional `ci/conformance-setup.sh` (bash, CI only; verify every download against a pinned SHA-256), and
-  tagged tests skip cleanly when their tool is missing.
-
-## Reports
-
-Coverage reports are written to `coverage/` (text summary and `lcov`). The folder is ignored by git.
+1. **Unit & Module Suites (`test/parser/`, `test/nfa/`, `test/engine/`, `test/api/`, `test/conformance/conformance.test.ts`)**
+   - Executed on every local and CI run via `npm test`.
+   - Validates AST parsing, error codes, Unicode astral code-point transitions, linear step scaling on pathological ReDoS patterns (`(a+)+$`, `(a|aa)*b`, etc.), lazy DFA LRU eviction fallback to Pike VM, and property-based invariants using `fast-check`.
+2. **Differential Conformance Suite (`test/conformance/re2.conformance.test.ts`)**
+   - Compares 50,000 seeded random pattern and input pairs generated from the supported RE2 subset against `re2-wasm`.
+   - Asserts at least 99% agreement across `matched`, `index`, `match`, and `captures` and prints the agreement percentage.
+   - Skips cleanly with `ctx.skip()` if `re2-wasm` is not present in a restricted environment.
