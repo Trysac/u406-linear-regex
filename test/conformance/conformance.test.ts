@@ -159,9 +159,36 @@ describe("runDifferentialConformance", () => {
     );
   });
 
-  it("achieves high agreement on a 500-pair seeded subset against JS RegExp", () => {
+  // The engine implements RE2 semantics (docs/PROJECT.md, ADR 0006). JS RegExp differs on
+  // empty quantifier iterations (ECMAScript RepeatMatcher), so the agreement floor is measured
+  // against re2-wasm, the oracle the specification names.
+  it("achieves high agreement on a 500-pair seeded subset against re2-wasm", async () => {
+    const mod = (await import("re2-wasm")) as unknown as {
+      RE2: new (
+        pattern: string,
+        flags?: string,
+      ) => { exec(str: string): RegExpExecArray | null; wrapper?: { delete?: () => void } };
+    };
+    const re2Oracle: OracleRunner = (pattern, flags, input) => {
+      const rx = new mod.RE2(pattern, `${flags}u`);
+      try {
+        const res = rx.exec(input);
+        if (!res) {
+          return { matched: false };
+        }
+        return {
+          matched: true,
+          match: res[0],
+          index: res.index,
+          captures: res.slice(1),
+          groups: res.groups ? { ...res.groups } : {},
+        };
+      } finally {
+        rx.wrapper?.delete?.();
+      }
+    };
     const corpus = generateConformanceCorpus({ count: 500, seed: 2025 });
-    const report = runDifferentialConformance(corpus, jsRegExpOracle);
+    const report = runDifferentialConformance(corpus, re2Oracle);
     expect(report.agreementPercentage).toBeGreaterThanOrEqual(99);
   });
 });

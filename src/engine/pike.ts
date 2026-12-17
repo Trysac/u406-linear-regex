@@ -23,9 +23,7 @@ export class PikeVm {
   } {
     const effectiveStart = Math.max(0, startIndex);
     let steps = 0;
-    const captureSlots = (this.nfa.captureCount + 1) * 2;
-    // Progress registers for the ECMAScript empty-iteration check live after the capture slots.
-    const totalSlots = captureSlots + (this.nfa.progressCount ?? 0);
+    const totalSlots = (this.nfa.captureCount + 1) * 2;
 
     if (effectiveStart > input.length) {
       return {
@@ -36,22 +34,7 @@ export class PikeVm {
     }
 
     let bestMatchSaved: number[] | null = null;
-    const progressCount = this.nfa.progressCount ?? 0;
-
-    // Dedup key of a thread: its state plus the progress registers that hold the current position.
-    // Only quantifiers whose current iteration started here hold it (an iteration that ended here
-    // failed its check), so the variants per state are bounded by the quantifier nesting depth and
-    // the search stays linear in the input. Without the registers, an iteration that must fail its
-    // empty check would hide a later iteration that starts at the same position.
-    const visitKey = (state: number, saved: readonly number[], pos: number): number | string => {
-      let mask = "";
-      for (let r = 0; r < progressCount; r++) {
-        if (saved[captureSlots + r] === pos) {
-          mask += `,${r}`;
-        }
-      }
-      return mask === "" ? state : `${state}${mask}`;
-    };
+    const stateSlots = this.nfa.stateCount + 1;
 
     // Threads are kept in priority order (leftmost-first, greedy before lazy). A thread that reaches
     // the match state records the match and cuts every lower-priority thread; higher-priority
@@ -61,14 +44,13 @@ export class PikeVm {
       saved: readonly number[],
       pos: number,
       targetList: PikeThread[],
-      visited: Set<number | string>,
+      visited: Uint8Array,
     ): void => {
       steps++;
-      const key = visitKey(state, saved, pos);
-      if (visited.has(key)) {
+      if (visited[state]) {
         return;
       }
-      visited.add(key);
+      visited[state] = 1;
 
       if (state === this.nfa.matchState) {
         targetList.push({ state, saved });
@@ -78,19 +60,10 @@ export class PikeVm {
       let consumes = false;
       for (const t of this.nfa.transitionsFrom(state)) {
         if (t.kind === "epsilon") {
-          if (t.progressCheck !== undefined && saved[captureSlots + t.progressCheck] === pos) {
-            continue;
-          }
           let nextSaved = saved;
-          if (t.captureSlot !== undefined && t.captureSlot < captureSlots) {
+          if (t.captureSlot !== undefined && t.captureSlot < totalSlots) {
             const updated = [...saved];
             updated[t.captureSlot] = pos;
-            nextSaved = updated;
-          }
-          const reg = t.progressMark ?? t.progressClear;
-          if (reg !== undefined) {
-            const updated = nextSaved === saved ? [...saved] : (nextSaved as number[]);
-            updated[captureSlots + reg] = t.progressMark !== undefined ? pos : -1;
             nextSaved = updated;
           }
           addThread(t.toState, nextSaved, pos, targetList, visited);
@@ -106,7 +79,7 @@ export class PikeVm {
     };
 
     let currentThreads: PikeThread[] = [];
-    let visited = new Set<number | string>();
+    let visited = new Uint8Array(stateSlots);
     let pos = effectiveStart;
 
     for (;;) {
@@ -125,7 +98,7 @@ export class PikeVm {
       const cp = pos < input.length ? input.codePointAt(pos) : undefined;
       const nextPos = cp === undefined ? pos : pos + (cp > 0xffff ? 2 : 1);
       const nextThreads: PikeThread[] = [];
-      const nextVisited = new Set<number | string>();
+      const nextVisited = new Uint8Array(stateSlots);
 
       for (const th of currentThreads) {
         if (th.state === this.nfa.matchState) {

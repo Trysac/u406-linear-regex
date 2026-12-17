@@ -13,11 +13,14 @@ type Re2Ctor = new (
   flags?: string,
 ) => {
   exec(str: string): RegExpExecArray | null;
+  // re2-wasm keeps each compiled pattern in a fixed 16 MiB WebAssembly heap; the embind
+  // wrapper must be deleted or 50000 patterns exhaust it.
+  wrapper?: { delete?: () => void };
 };
 
 async function loadRe2Ctor(): Promise<Re2Ctor | null> {
   try {
-    const mod = (await import("re2-wasm")) as {
+    const mod = (await import("re2-wasm")) as unknown as {
       RE2?: Re2Ctor;
       default?: { RE2?: Re2Ctor } | Re2Ctor;
     };
@@ -47,17 +50,21 @@ describe("RE2-WASM Differential Conformance (50000 seeded pairs)", () => {
     const oracle: OracleRunner = (pattern, flags, input) => {
       const re2Flags = flags.includes("u") ? flags : `${flags}u`;
       const rx = new RE2(pattern, re2Flags);
-      const match = rx.exec(input);
-      if (!match) {
-        return { matched: false };
+      try {
+        const match = rx.exec(input);
+        if (!match) {
+          return { matched: false };
+        }
+        return {
+          matched: true,
+          match: match[0],
+          index: match.index,
+          captures: match.slice(1),
+          groups: match.groups ? { ...match.groups } : {},
+        };
+      } finally {
+        rx.wrapper?.delete?.();
       }
-      return {
-        matched: true,
-        match: match[0],
-        index: match.index,
-        captures: match.slice(1),
-        groups: match.groups ? { ...match.groups } : {},
-      };
     };
 
     const corpus = generateConformanceCorpus({
