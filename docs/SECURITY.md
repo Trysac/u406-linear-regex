@@ -1,31 +1,17 @@
-# Security practices
+# Security & Threat Model
 
-How this repository keeps the package and its users safe. The disclosure policy is in
-[../SECURITY.md](../SECURITY.md).
+## Threat Model
 
-## Secrets
+Untrusted callers may supply either malicious regular expression patterns or crafted input strings designed to trigger Regular Expression Denial of Service (ReDoS) or excessive memory allocation.
 
-- No secrets, tokens or credentials in the repository, commit history, logs or prompts.
-- `gitleaks` runs as the last step of `npm run check` and as a dedicated CI job. Its configuration is
-  `.gitleaks.toml`.
-- Publishing credentials live only in the CI secret store or the maintainer's local npm configuration.
+## Mitigations
 
-## Dependencies
-
-- Runtime dependencies are avoided; development dependencies are limited to the toolchain listed in
-  [STACK.md](STACK.md).
-- Dependabot opens weekly updates for npm packages and GitHub Actions.
-- Commit the generated `package-lock.json` so installs are reproducible.
-
-## Code
-
-- No `eval`, dynamic `Function` construction or shelling out from library code.
-- Inputs from callers are validated and rejected with explicit errors.
-- The `security` step of `npm run check` runs ESLint with eslint-plugin-security only (Biome stays the
-  linter). Its configuration is `scripts/eslint-security.config.mjs`; inline `eslint-disable` comments are
-  ignored, so a finding is fixed in the code, never silenced.
-
-## Publishing
-
-- Packages are published from a clean checkout after `npm run check` passes.
-- Only `dist/` is included in the published tarball.
+- **Linear-Time Execution**: Both the lazy DFA and Pike VM advance monotonically one code point at a time without backtracking. Active NFA states per step are bounded by `stateCount`.
+- **Pattern Size & Nesting Caps**:
+  - `maxPatternLength` defaults to `4096` UTF-16 code units.
+  - `maxDepth` defaults to `64` nested groups/quantifiers.
+  - Bounded repetitions `{m,n}` are capped at `1000` to prevent NFA state explosion.
+- **Bounded DFA Cache**:
+  - `maxDfaStates` defaults to `10000` states with LRU eviction and seamless fallback to the Pike VM.
+- **Safe Error Reporting**:
+  - All library errors inherit from `LinearRegexError` with a stable machine-readable `code` (`UNSUPPORTED_FEATURE`, `PARSE_ERROR`, `LIMIT_EXCEEDED`) and truncate any echoed snippet to under 200 characters.
