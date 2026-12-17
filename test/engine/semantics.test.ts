@@ -73,3 +73,23 @@ describe("lazy DFA anchor context", () => {
     }
   });
 });
+
+describe("Pike VM empty-iteration check (ECMAScript RepeatMatcher)", () => {
+  // An optional iteration that ends where it started fails, so its captures are not kept.
+  const cases: [string, string][] = [
+    ["(a?)?", ""],
+    ["(?:(?:1*|0))?", "0"],
+    ["(a*)*", "b"],
+    ["(a|)+", "aa"],
+    ["(a*)+", "b"],
+    ["(?:a?)*?b", "ab"],
+    ["(a?)*", "aa"],
+    ["(?:()|a)*", "aa"],
+  ];
+
+  it.each(cases)("matches %s on %j like JavaScript RegExp", (pattern, input) => {
+    const match = executor(pattern).exec(input).match;
+    const native = new RegExp(pattern, "u").exec(input);
+    expect(match ? [match.match, ...match.captures] : null).toEqual(native ? [...native] : null);
+  });
+});

@@ -13,6 +13,7 @@ interface Fragment {
  */
 export function buildNfa(ast: AstRoot): NfaGraph {
   let nextStateId = 0;
+  let nextProgress = 0;
   const transitions: NfaTransition[][] = [];
 
   function createState(): number {
@@ -31,14 +32,21 @@ export function buildNfa(ast: AstRoot): NfaGraph {
     const start = createState();
     const end = createState();
     const frag = buildNode(childNode);
+    const reg = nextProgress++;
+    const enter: NfaTransition = {
+      fromState: start,
+      toState: frag.start,
+      kind: "epsilon",
+      progressMark: reg,
+    };
     if (greedy) {
-      addTransition({ fromState: start, toState: frag.start, kind: "epsilon" });
+      addTransition(enter);
       addTransition({ fromState: start, toState: end, kind: "epsilon" });
     } else {
       addTransition({ fromState: start, toState: end, kind: "epsilon" });
-      addTransition({ fromState: start, toState: frag.start, kind: "epsilon" });
+      addTransition(enter);
     }
-    addTransition({ fromState: frag.end, toState: end, kind: "epsilon" });
+    addTransition({ fromState: frag.end, toState: end, kind: "epsilon", progressCheck: reg });
     return { start, end };
   }
 
@@ -46,13 +54,28 @@ export function buildNfa(ast: AstRoot): NfaGraph {
     const start = createState();
     const end = createState();
     const frag = buildNode(childNode);
-    addTransition({ fromState: start, toState: frag.start, kind: "epsilon" });
+    const reg = nextProgress++;
+    // The first iteration is mandatory (may be empty); every later one is optional.
+    addTransition({ fromState: start, toState: frag.start, kind: "epsilon", progressClear: reg });
+    const again: NfaTransition = {
+      fromState: frag.end,
+      toState: frag.start,
+      kind: "epsilon",
+      progressCheck: reg,
+      progressMark: reg,
+    };
+    const leave: NfaTransition = {
+      fromState: frag.end,
+      toState: end,
+      kind: "epsilon",
+      progressCheck: reg,
+    };
     if (greedy) {
-      addTransition({ fromState: frag.end, toState: frag.start, kind: "epsilon" });
-      addTransition({ fromState: frag.end, toState: end, kind: "epsilon" });
+      addTransition(again);
+      addTransition(leave);
     } else {
-      addTransition({ fromState: frag.end, toState: end, kind: "epsilon" });
-      addTransition({ fromState: frag.end, toState: frag.start, kind: "epsilon" });
+      addTransition(leave);
+      addTransition(again);
     }
     return { start, end };
   }
@@ -274,16 +297,37 @@ export function buildNfa(ast: AstRoot): NfaGraph {
           const start = createState();
           const end = createState();
           const frag = buildNode(node.child);
+          const reg = nextProgress++;
+          const enter: NfaTransition = {
+            fromState: start,
+            toState: frag.start,
+            kind: "epsilon",
+            progressMark: reg,
+          };
+          const skip: NfaTransition = { fromState: start, toState: end, kind: "epsilon" };
+          const again: NfaTransition = {
+            fromState: frag.end,
+            toState: frag.start,
+            kind: "epsilon",
+            progressCheck: reg,
+            progressMark: reg,
+          };
+          const leave: NfaTransition = {
+            fromState: frag.end,
+            toState: end,
+            kind: "epsilon",
+            progressCheck: reg,
+          };
           if (greedy) {
-            addTransition({ fromState: start, toState: frag.start, kind: "epsilon" });
-            addTransition({ fromState: start, toState: end, kind: "epsilon" });
-            addTransition({ fromState: frag.end, toState: frag.start, kind: "epsilon" });
-            addTransition({ fromState: frag.end, toState: end, kind: "epsilon" });
+            addTransition(enter);
+            addTransition(skip);
+            addTransition(again);
+            addTransition(leave);
           } else {
-            addTransition({ fromState: start, toState: end, kind: "epsilon" });
-            addTransition({ fromState: start, toState: frag.start, kind: "epsilon" });
-            addTransition({ fromState: frag.end, toState: end, kind: "epsilon" });
-            addTransition({ fromState: frag.end, toState: frag.start, kind: "epsilon" });
+            addTransition(skip);
+            addTransition(enter);
+            addTransition(leave);
+            addTransition(again);
           }
           return { start, end };
         }
@@ -407,6 +451,7 @@ export function buildNfa(ast: AstRoot): NfaGraph {
     matchState,
     stateCount,
     captureCount: ast.captureCount,
+    progressCount: nextProgress,
     groupNames: ast.groupNames ?? new Map(),
     transitionsFrom(state: number): readonly NfaTransition[] {
       const list = frozenTransitions[state];
