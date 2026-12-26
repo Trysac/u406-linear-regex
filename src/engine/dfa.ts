@@ -207,11 +207,9 @@ export class LazyDfa {
 
     let pos = effectiveStart;
 
-    // Empty string match check
-    if (input.length === 0 || pos === input.length) {
-      if (current.isMatch) {
-        return { matched: true, stats: { steps, engine: "dfa" }, fallback: false };
-      }
+    // The pattern may match the empty string right where the search starts.
+    if (current.isMatch) {
+      return { matched: true, stats: { steps, engine: "dfa" }, fallback: false };
     }
 
     while (pos < input.length) {

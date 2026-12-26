@@ -62,7 +62,6 @@ try {
 | `DEFAULT_MAX_INPUT_LENGTH` | `number` | Default input length limit (50,000,000). |
 | `LinearRegexError` | class | Base of every error; carries a machine-readable `code`. |
 | `RegexSyntaxError`, `UnsupportedFeatureError`, `LimitExceededError` | classes | Codes `PARSE_ERROR`, `UNSUPPORTED_FEATURE`, `LIMIT_EXCEEDED`. Branch on `code` for limit errors. |
-| `greet` | `(name: string) => string` | Template helper kept for compatibility; not part of the engine. |
 
 ## Development
 

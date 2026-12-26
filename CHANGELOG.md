@@ -7,6 +7,15 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Fixed
+
+- `test()` returned `false` when the pattern matched only the empty string at the start of a non-empty input,
+  for example `^a*` on `b`; `exec()` was right.
+
+### Removed
+
+- The `greet` template helper is no longer exported.
+
 ### Added
 
 - Added deterministic conformance corpus generator, differential conformance runner against `re2-wasm` (50,000 seeded pairs), `fast-check` property tests, and project documentation.

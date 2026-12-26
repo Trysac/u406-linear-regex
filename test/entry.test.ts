@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
   compile,
-  greet,
   LimitExceededError,
   LinearRegexError,
   RegexSyntaxError,
@@ -30,9 +29,5 @@ describe("package entry point", () => {
     expect(() => compile("(a)\\1")).toThrow(UnsupportedFeatureError);
     expect(() => compile("(a")).toThrow(LinearRegexError);
     expect(LimitExceededError).toBeTypeOf("function");
-  });
-
-  it("keeps greet", () => {
-    expect(greet(" Ada ")).toBe("Hello, Ada!");
   });
 });
